@@ -7,15 +7,18 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { ProductsService } from '../services/products.service';
 import { CreateProductDto } from '../dto/create-product.dto';
 import { UpdateProductDto } from '../dto/update-product.dto';
+import { CreateProductReviewDto } from '../dto/create-product-review.dto';
 import { ListProductsQueryDto } from '../dto/list-products.query';
 import { AuthTokenGuard } from '../../auth/guards/auth-token.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
@@ -24,6 +27,17 @@ import type {
   ProductImageUploadResult,
   UploadedImageFile,
 } from '../services/product-image.service';
+
+interface RequestWithUser extends Request {
+  user?: { id: string; role?: string };
+}
+
+interface CreateReviewByBodyDto {
+  productId: string;
+  orderId: string;
+  rating: number;
+  comment: string;
+}
 
 @Controller('products')
 export class ProductsController {
@@ -73,6 +87,29 @@ export class ProductsController {
   @Get('slug/:slug/related')
   related(@Param('slug') slug: string) {
     return this.productsService.related(slug);
+  }
+
+  @UseGuards(AuthTokenGuard)
+  @Post(':id/reviews')
+  createReview(
+    @Req() request: RequestWithUser,
+    @Param('id') id: string,
+    @Body() dto: CreateProductReviewDto,
+  ) {
+    return this.productsService.createReview(id, request.user?.id ?? '', dto);
+  }
+
+  @UseGuards(AuthTokenGuard)
+  @Post('reviews')
+  createReviewByBody(
+    @Req() request: RequestWithUser,
+    @Body() dto: CreateReviewByBodyDto,
+  ) {
+    return this.productsService.createReview(dto.productId, request.user?.id ?? '', {
+      orderId: dto.orderId,
+      rating: dto.rating,
+      comment: dto.comment,
+    });
   }
 
   @Get(':id')

@@ -4,6 +4,7 @@ import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
 import { SettingsController } from './controllers/settings.controller';
 import { SettingsRepository } from './repositories/settings.repository';
+import { SettingsImageService } from './services/settings-image.service';
 import { SettingsService } from './services/settings.service';
 import { Settings, SettingsSchema } from './schemas/settings.schema';
 
@@ -16,7 +17,7 @@ import { Settings, SettingsSchema } from './schemas/settings.schema';
     ]),
   ],
   controllers: [SettingsController],
-  providers: [SettingsRepository, SettingsService],
+  providers: [SettingsRepository, SettingsService, SettingsImageService],
   exports: [SettingsRepository, SettingsService, MongooseModule],
 })
 export class SettingsModule {}

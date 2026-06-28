@@ -38,7 +38,7 @@ export class CartRepository {
       .findOneAndUpdate(
         { userId },
         { userId, items },
-        { new: true, upsert: true },
+        { returnDocument: 'after', upsert: true },
       )
       .lean<Cart>()
       .exec();

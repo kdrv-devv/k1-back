@@ -84,7 +84,7 @@ export class CategoriesRepository {
 
   async update(id: string, dto: UpdateCategoryDto): Promise<Category | null> {
     return this.categoryModel
-      .findOneAndUpdate({ id }, dto, { new: true })
+      .findOneAndUpdate({ id }, dto, { returnDocument: 'after' })
       .lean<Category>()
       .exec();
   }

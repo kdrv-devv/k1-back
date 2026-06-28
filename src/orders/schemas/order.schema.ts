@@ -25,6 +25,9 @@ export class OrderItem {
 
   @Prop({ required: true })
   totalPrice!: number;
+
+  @Prop({ type: Date, default: null })
+  reviewedAt?: Date | null;
 }
 
 @Schema({ _id: false })
@@ -63,6 +66,33 @@ export class OrderStatusHistoryItem {
   changedByRole!: string;
 }
 
+@Schema({ _id: false })
+export class OrderTelegramClaim {
+  @Prop({ required: true })
+  adminUserId!: string;
+
+  @Prop({ required: true })
+  adminFullName!: string;
+
+  @Prop({ required: true })
+  adminPhone!: string;
+
+  @Prop({ required: true })
+  adminRole!: string;
+
+  @Prop({ required: true })
+  telegramChatId!: string;
+
+  @Prop({ required: true })
+  telegramUserId!: string;
+
+  @Prop({ default: '' })
+  telegramUsername?: string;
+
+  @Prop({ required: true })
+  claimedAt!: Date;
+}
+
 @Schema({ timestamps: true })
 export class Order {
   @Prop({ required: true, unique: true })
@@ -91,6 +121,9 @@ export class Order {
 
   @Prop({ type: [OrderStatusHistoryItem], default: [] })
   statusHistory!: OrderStatusHistoryItem[];
+
+  @Prop({ type: OrderTelegramClaim, default: null })
+  telegramClaim?: OrderTelegramClaim | null;
 }
 
 export type OrderDocument = HydratedDocument<Order>;
@@ -101,4 +134,6 @@ export const OrderDeliveryInfoSchema =
 export const OrderStatusHistoryItemSchema = SchemaFactory.createForClass(
   OrderStatusHistoryItem,
 );
+export const OrderTelegramClaimSchema =
+  SchemaFactory.createForClass(OrderTelegramClaim);
 export const OrderSchema = SchemaFactory.createForClass(Order);

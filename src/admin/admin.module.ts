@@ -3,6 +3,7 @@ import { CategoriesModule } from '../categories/categories.module';
 import { BannersModule } from '../banners/banners.module';
 import { ProductsModule } from '../products/products.module';
 import { OrdersModule } from '../orders/orders.module';
+import { TelegramModule } from '../telegram/telegram.module';
 import { UsersModule } from '../users/users.module';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
@@ -13,6 +14,7 @@ import { AdminService } from './admin.service';
     BannersModule,
     ProductsModule,
     OrdersModule,
+    TelegramModule,
     UsersModule,
   ],
   controllers: [AdminController],

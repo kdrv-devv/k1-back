@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { User, UserDocument } from '../schemas/user.schema';
+import { User, UserAddress, UserDocument } from '../schemas/user.schema';
 import { CreateUserDto } from '../dto/create-user.dto';
 import { UpdateUserDto } from '../dto/update-user.dto';
 import { PaginatedResponse } from '../../shared/interfaces/paginated-response.interface';
 import { parseListQuery } from '../../shared/utils/pagination';
+import type { UserRole } from '../../shared/constants/user-roles';
 
 @Injectable()
 export class UsersRepository {
@@ -22,7 +23,7 @@ export class UsersRepository {
     const created = new this.userModel({
       ...dto,
       role: dto.role ?? 'user',
-      phoneVerified: false,
+      phoneVerified: dto.phoneVerified ?? false,
       isBlocked: dto.isBlocked ?? false,
     });
     const saved = await created.save();
@@ -35,6 +36,14 @@ export class UsersRepository {
 
   async findById(id: string): Promise<User | null> {
     return this.userModel.findOne({ id }).lean<User>().exec();
+  }
+
+  async countByRole(role: UserRole): Promise<number> {
+    return this.userModel.countDocuments({ role }).exec();
+  }
+
+  async findByRole(role: UserRole): Promise<User | null> {
+    return this.userModel.findOne({ role }).lean<User>().exec();
   }
 
   async findByAccessTokenHash(accessTokenHash: string): Promise<User | null> {
@@ -104,7 +113,21 @@ export class UsersRepository {
       }>,
   ): Promise<User | null> {
     return this.userModel
-      .findOneAndUpdate({ id }, dto, { new: true })
+      .findOneAndUpdate({ id }, dto, { returnDocument: 'after' })
+      .lean<User>()
+      .exec();
+  }
+
+  async updateAddresses(
+    id: string,
+    addresses: UserAddress[],
+  ): Promise<User | null> {
+    return this.userModel
+      .findOneAndUpdate(
+        { id },
+        { $set: { addresses } },
+        { returnDocument: 'after' },
+      )
       .lean<User>()
       .exec();
   }
@@ -164,4 +187,5 @@ type ListUsersQueryLike = {
 type CreateUserPayload = Omit<CreateUserDto, 'password'> & {
   passwordHash: string;
   isBlocked?: boolean;
+  phoneVerified?: boolean;
 };

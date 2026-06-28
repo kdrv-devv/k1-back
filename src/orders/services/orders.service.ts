@@ -69,6 +69,7 @@ export class OrdersService {
 
     const telegramSent =
       await this.telegramService.sendOrderNotification(order);
+    await this.ordersRepository.markTelegramSent(order.id, telegramSent);
     await this.cartRepository.clear(userId);
 
     return {

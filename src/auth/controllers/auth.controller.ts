@@ -4,6 +4,8 @@ import { AuthService } from '../services/auth.service';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 import { RefreshDto } from '../dto/refresh.dto';
+import { RequestRegisterCodeDto } from '../dto/request-register-code.dto';
+import { VerifyRegisterCodeDto } from '../dto/verify-register-code.dto';
 import {
   buildRefreshCookie,
   clearRefreshCookie,
@@ -24,6 +26,21 @@ export class AuthController {
     return result;
   }
 
+  @Post('register/request-code')
+  requestRegisterCode(@Body() dto: RequestRegisterCodeDto) {
+    return this.authService.requestRegisterCode(dto);
+  }
+
+  @Post('register/verify')
+  async verifyRegisterCode(
+    @Body() dto: VerifyRegisterCodeDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.authService.verifyRegisterCode(dto);
+    response.setHeader('Set-Cookie', buildRefreshCookie(result.refreshToken));
+    return result;
+  }
+
   @Post('login')
   async login(
     @Body() dto: LoginDto,
@@ -36,12 +53,12 @@ export class AuthController {
 
   @Post('refresh')
   async refresh(
-    @Body() dto: RefreshDto,
+    @Body() dto: Partial<RefreshDto> | undefined,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
     const refreshToken =
-      dto.refreshToken ?? readRefreshCookie(request.headers.cookie);
+      dto?.refreshToken ?? readRefreshCookie(request.headers.cookie);
     const result = await this.authService.refresh({ refreshToken });
     response.setHeader('Set-Cookie', buildRefreshCookie(result.refreshToken));
     return result;

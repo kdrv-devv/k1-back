@@ -74,7 +74,7 @@ export class BannersRepository {
 
   async update(id: string, dto: UpdateBannerDto): Promise<Banner | null> {
     return this.bannerModel
-      .findOneAndUpdate({ id }, dto, { new: true })
+      .findOneAndUpdate({ id }, dto, { returnDocument: 'after' })
       .lean<Banner>()
       .exec();
   }

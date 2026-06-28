@@ -20,7 +20,7 @@ import {
     forwardRef(() => AuthModule),
     forwardRef(() => UsersModule),
     CartModule,
-    TelegramModule,
+    forwardRef(() => TelegramModule),
     MongooseModule.forFeature([
       { name: Order.name, schema: OrderSchema },
       { name: 'OrderItem', schema: OrderItemSchema },

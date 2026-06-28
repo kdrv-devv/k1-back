@@ -1,3 +1,5 @@
+import type { ProductReviewEntry } from '../schemas/product.schema';
+
 export class CreateProductDto {
   id?: string;
   title!: string;
@@ -11,6 +13,7 @@ export class CreateProductDto {
   reviewCount?: number;
   description!: string;
   specifications?: Record<string, string>;
+  reviews?: ProductReviewEntry[];
   categoryId!: string;
   brand!: string;
   sku!: string;

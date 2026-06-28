@@ -15,6 +15,14 @@ export class SettingsRepository {
   async findPublic(): Promise<Settings | null> {
     return this.settingsModel
       .findOne({ id: DEFAULT_SETTINGS.id })
+      .select('-telegramBotToken -telegramChatId')
+      .lean<Settings>()
+      .exec();
+  }
+
+  async findAdmin(): Promise<Settings | null> {
+    return this.settingsModel
+      .findOne({ id: DEFAULT_SETTINGS.id })
       .lean<Settings>()
       .exec();
   }
@@ -22,7 +30,7 @@ export class SettingsRepository {
   async update(dto: UpdateSettingsDto): Promise<Settings | null> {
     return this.settingsModel
       .findOneAndUpdate({ id: DEFAULT_SETTINGS.id }, dto, {
-        new: true,
+        returnDocument: 'after',
         upsert: true,
       })
       .lean<Settings>()
@@ -30,7 +38,7 @@ export class SettingsRepository {
   }
 
   async seed(): Promise<void> {
-    const existing = await this.findPublic();
+    const existing = await this.findAdmin();
     if (existing) {
       return;
     }

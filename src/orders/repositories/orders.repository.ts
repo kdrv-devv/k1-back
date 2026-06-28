@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Order, OrderDocument } from '../schemas/order.schema';
+import {
+  Order,
+  OrderDocument,
+  type OrderTelegramClaim,
+} from '../schemas/order.schema';
 import { PaginatedResponse } from '../../shared/interfaces/paginated-response.interface';
 import { parseListQuery } from '../../shared/utils/pagination';
 
@@ -70,6 +74,23 @@ export class OrdersRepository {
     return this.orderModel.findOne({ id }).lean<Order>().exec();
   }
 
+  async findRecentForNotifications(limit: number): Promise<Order[]> {
+    return this.orderModel
+      .find({})
+      .sort({ updatedAt: -1, createdAt: -1 })
+      .limit(limit)
+      .lean<Order[]>()
+      .exec();
+  }
+
+  async findAllForOverview(): Promise<Order[]> {
+    return this.orderModel
+      .find({})
+      .sort({ createdAt: -1 })
+      .lean<Order[]>()
+      .exec();
+  }
+
   async updateStatus(
     id: string,
     status: Order['status'],
@@ -88,7 +109,61 @@ export class OrdersRepository {
             },
           },
         },
-        { new: true },
+        { returnDocument: 'after' },
+      )
+      .lean<Order>()
+      .exec();
+  }
+
+  async markTelegramSent(id: string, telegramSent: boolean): Promise<Order | null> {
+    return this.orderModel
+      .findOneAndUpdate(
+        { id },
+        { $set: { telegramSent } },
+        { returnDocument: 'after' },
+      )
+      .lean<Order>()
+      .exec();
+  }
+
+  async claimTelegramContact(
+    id: string,
+    claim: OrderTelegramClaim,
+  ): Promise<Order | null> {
+    return this.orderModel
+      .findOneAndUpdate(
+        {
+          id,
+          $or: [{ telegramClaim: null }, { telegramClaim: { $exists: false } }],
+        },
+        {
+          $set: {
+            telegramClaim: claim,
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean<Order>()
+      .exec();
+  }
+
+  async markReviewSubmitted(
+    orderId: string,
+    productId: string,
+    reviewedAt: Date,
+  ): Promise<Order | null> {
+    return this.orderModel
+      .findOneAndUpdate(
+        { id: orderId },
+        {
+          $set: {
+            'items.$[item].reviewedAt': reviewedAt,
+          },
+        },
+        {
+          returnDocument: 'after',
+          arrayFilters: [{ 'item.productId': productId }],
+        },
       )
       .lean<Order>()
       .exec();

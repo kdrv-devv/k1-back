@@ -4,8 +4,57 @@ import { Model } from 'mongoose';
 import { Product, ProductDocument } from '../schemas/product.schema';
 import { CreateProductDto } from '../dto/create-product.dto';
 import { UpdateProductDto } from '../dto/update-product.dto';
+import type { ProductReviewEntry } from '../schemas/product.schema';
 import { PaginatedResponse } from '../../shared/interfaces/paginated-response.interface';
 import { parseListQuery } from '../../shared/utils/pagination';
+
+const SEARCH_FIELDS = ['title', 'description', 'sku', 'brand'] as const;
+const MAX_SEARCH_TERMS = 5;
+const MAX_SEARCH_LENGTH = 120;
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function normalizeProduct(product: Product): Product {
+  const reviews = product.reviews ?? [];
+  const reviewCount = reviews.length;
+  const rating =
+    reviewCount > 0
+      ? Number(
+          (
+            reviews.reduce((sum, review) => sum + review.rating, 0) / reviewCount
+          ).toFixed(1),
+        )
+      : product.rating;
+
+  return {
+    ...product,
+    reviews,
+    reviewCount,
+    rating,
+  };
+}
+
+function buildSearchFilter(search: string): Record<string, unknown> | null {
+  const normalized = search.trim().replace(/\s+/g, ' ').slice(0, MAX_SEARCH_LENGTH);
+
+  if (!normalized) {
+    return null;
+  }
+
+  const terms = normalized.split(' ').filter(Boolean).slice(0, MAX_SEARCH_TERMS);
+
+  if (!terms.length) {
+    return null;
+  }
+
+  return {
+    $and: terms.map((term) => ({
+      $or: SEARCH_FIELDS.map((field) => ({
+        [field]: { $regex: escapeRegExp(term), $options: 'i' },
+      })),
+    })),
+  };
+}
 
 @Injectable()
 export class ProductsRepository {
@@ -29,7 +78,7 @@ export class ProductsRepository {
       isAvailable: dto.isAvailable ?? true,
     });
     const saved = await created.save();
-    return saved.toObject<Product>();
+    return normalizeProduct(saved.toObject<Product>());
   }
 
   async findAll(
@@ -38,12 +87,9 @@ export class ProductsRepository {
     const parsed = parseListQuery(query);
     const where: Record<string, unknown> = {};
 
-    if (query.search) {
-      where.$or = [
-        { title: { $regex: query.search, $options: 'i' } },
-        { description: { $regex: query.search, $options: 'i' } },
-        { sku: { $regex: query.search, $options: 'i' } },
-      ];
+    const searchFilter = query.search ? buildSearchFilter(query.search) : null;
+    if (searchFilter) {
+      Object.assign(where, searchFilter);
     }
 
     if (query.categoryId) {
@@ -78,7 +124,7 @@ export class ProductsRepository {
     ]);
 
     return {
-      data: items,
+      data: items.map(normalizeProduct),
       meta: {
         page: parsed.page,
         limit: parsed.limit,
@@ -93,18 +139,44 @@ export class ProductsRepository {
   }
 
   async findById(id: string): Promise<Product | null> {
-    return this.productModel.findOne({ id }).lean<Product>().exec();
+    const product = await this.productModel.findOne({ id }).lean<Product>().exec();
+    return product ? normalizeProduct(product) : null;
   }
 
   async findBySlug(slug: string): Promise<Product | null> {
-    return this.productModel.findOne({ slug }).lean<Product>().exec();
+    const product = await this.productModel.findOne({ slug }).lean<Product>().exec();
+    return product ? normalizeProduct(product) : null;
+  }
+
+  async addReview(
+    id: string,
+    review: ProductReviewEntry,
+    rating: number,
+    reviewCount: number,
+  ): Promise<Product | null> {
+    const product = await this.productModel
+      .findOneAndUpdate(
+        { id },
+        {
+          $push: { reviews: review },
+          $set: {
+            rating,
+            reviewCount,
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean<Product>()
+      .exec();
+    return product ? normalizeProduct(product) : null;
   }
 
   async update(id: string, dto: UpdateProductDto): Promise<Product | null> {
-    return this.productModel
-      .findOneAndUpdate({ id }, dto, { new: true })
+    const product = await this.productModel
+      .findOneAndUpdate({ id }, dto, { returnDocument: 'after' })
       .lean<Product>()
       .exec();
+    return product ? normalizeProduct(product) : null;
   }
 
   async delete(id: string): Promise<void> {
@@ -125,12 +197,14 @@ export class ProductsRepository {
     productId: string,
     limit = 4,
   ): Promise<Product[]> {
-    return this.productModel
+    const products = await this.productModel
       .find({ categoryId, id: { $ne: productId }, status: 'ACTIVE' })
       .sort({ createdAt: -1 })
       .limit(limit)
       .lean<Product[]>()
       .exec();
+
+    return products.map(normalizeProduct);
   }
 }
 

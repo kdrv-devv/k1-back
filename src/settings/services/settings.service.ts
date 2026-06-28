@@ -20,7 +20,12 @@ export class SettingsService implements OnModuleInit {
   }
 
   async findAdmin() {
-    return this.findPublic();
+    const settings = await this.settingsRepository.findAdmin();
+    if (!settings) {
+      throw new NotFoundException('Settings not found');
+    }
+
+    return settings;
   }
 
   async update(dto: UpdateSettingsDto) {

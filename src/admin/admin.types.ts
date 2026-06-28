@@ -20,10 +20,48 @@ export type AdminOverview = {
     totalProducts: number;
     totalCategories: number;
     totalBanners: number;
+    telegramLinkedAdmins: number;
+    telegramClaimedOrders: number;
+    telegramUnclaimedOrders: number;
   };
   recentOrders: Order[];
   revenueSeries: {
     weekly: RevenuePoint[];
     monthly: RevenuePoint[];
+  };
+  telegramResponders: Array<{
+    userId: string;
+    fullName: string;
+    phone: string;
+    role: string;
+    claimedOrdersCount: number;
+    lastClaimedAt?: string;
+  }>;
+};
+
+export type AdminNotificationType = 'order_created' | 'order_status';
+
+export type AdminNotificationSeverity =
+  | 'info'
+  | 'success'
+  | 'warning'
+  | 'danger';
+
+export type AdminNotification = {
+  id: string;
+  type: AdminNotificationType;
+  severity: AdminNotificationSeverity;
+  title: string;
+  description: string;
+  createdAt: string;
+  href: string;
+  orderId?: string;
+};
+
+export type AdminNotificationsResponse = {
+  data: AdminNotification[];
+  meta: {
+    count: number;
+    limit: number;
   };
 };
