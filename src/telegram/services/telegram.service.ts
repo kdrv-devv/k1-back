@@ -54,6 +54,9 @@ type TelegramApiResponse<T> = {
 };
 
 const POLL_INTERVAL_MS = 5_000;
+const TELEGRAM_REQUEST_TIMEOUT_MS = 10_000;
+const TELEGRAM_ALLOWED_UPDATES = ['message', 'callback_query'] as const;
+type TelegramUpdatesMode = 'polling' | 'webhook' | 'disabled';
 
 @Injectable()
 export class TelegramService implements OnModuleInit, OnModuleDestroy {
@@ -70,9 +73,20 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    const mode = this.resolveUpdatesMode();
+    if (mode === 'disabled') {
+      this.logger.warn('Telegram updates are disabled');
+      return;
+    }
+
     const token = await this.resolveBotToken();
     if (!token) {
       this.logger.warn('Telegram bot token is not configured');
+      return;
+    }
+
+    if (mode === 'webhook') {
+      await this.configureWebhook(token);
       return;
     }
 
@@ -126,6 +140,16 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  async handleWebhookUpdate(update: TelegramUpdate): Promise<{ success: true }> {
+    try {
+      await this.handleUpdate(update);
+    } catch (error) {
+      this.logger.warn(`Telegram webhook handling failed: ${this.getErrorMessage(error)}`);
+    }
+
+    return { success: true };
+  }
+
   private async pollUpdates(): Promise<void> {
     if (this.isPolling) {
       return;
@@ -147,7 +171,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
           offset: lastUpdateId > 0 ? lastUpdateId + 1 : undefined,
           limit: 20,
           timeout: 0,
-          allowed_updates: ['message', 'callback_query'],
+          allowed_updates: TELEGRAM_ALLOWED_UPDATES,
         },
       );
 
@@ -164,7 +188,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         updates[updates.length - 1]?.update_id ?? lastUpdateId,
       );
     } catch (error) {
-      this.logger.error('Telegram polling failed', error);
+      this.logger.warn(`Telegram polling failed: ${this.getErrorMessage(error)}`);
     } finally {
       this.isPolling = false;
     }
@@ -416,6 +440,51 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     return settings?.telegramBotToken?.trim() ?? '';
   }
 
+  private resolveUpdatesMode(): TelegramUpdatesMode {
+    const mode = this.configService
+      .get<string>('TELEGRAM_UPDATES_MODE')
+      ?.trim()
+      .toLowerCase();
+
+    if (mode === 'webhook' || mode === 'polling' || mode === 'disabled') {
+      return mode;
+    }
+
+    if (this.configService.get<string>('TELEGRAM_POLLING_ENABLED') === 'false') {
+      return 'disabled';
+    }
+
+    return 'polling';
+  }
+
+  private async configureWebhook(token: string): Promise<void> {
+    const webhookUrl = this.configService.get<string>('TELEGRAM_WEBHOOK_URL')?.trim();
+    const webhookSecret = this.configService
+      .get<string>('TELEGRAM_WEBHOOK_SECRET')
+      ?.trim();
+
+    if (!webhookUrl || !webhookSecret) {
+      this.logger.warn(
+        'Telegram webhook mode requires TELEGRAM_WEBHOOK_URL and TELEGRAM_WEBHOOK_SECRET',
+      );
+      return;
+    }
+
+    const result = await this.telegramRequest<boolean>(token, 'setWebhook', {
+      url: webhookUrl,
+      secret_token: webhookSecret,
+      allowed_updates: TELEGRAM_ALLOWED_UPDATES,
+      drop_pending_updates: false,
+    }).catch((error: unknown) => {
+      this.logger.warn(`Telegram webhook setup failed: ${this.getErrorMessage(error)}`);
+      return null;
+    });
+
+    if (result) {
+      this.logger.log('Telegram webhook configured');
+    }
+  }
+
   private async findAdminUserByPhone(phoneInput: string) {
     const normalizedPhone = this.normalizePhone(phoneInput);
     return (
@@ -457,6 +526,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(TELEGRAM_REQUEST_TIMEOUT_MS),
       },
     );
 
@@ -468,5 +538,13 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
 
     const data = (await response.json()) as TelegramApiResponse<T>;
     return data.result ?? null;
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+      return error.message;
+    }
+
+    return 'Unknown error';
   }
 }

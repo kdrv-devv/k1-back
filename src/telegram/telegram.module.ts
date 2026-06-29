@@ -12,6 +12,7 @@ import {
   TelegramBotState,
   TelegramBotStateSchema,
 } from './schemas/telegram-bot-state.schema';
+import { TelegramController } from './controllers/telegram.controller';
 import { TelegramService } from './services/telegram.service';
 
 @Module({
@@ -24,6 +25,7 @@ import { TelegramService } from './services/telegram.service';
       { name: TelegramBotState.name, schema: TelegramBotStateSchema },
     ]),
   ],
+  controllers: [TelegramController],
   providers: [TelegramRepository, TelegramService],
   exports: [TelegramRepository, TelegramService],
 })

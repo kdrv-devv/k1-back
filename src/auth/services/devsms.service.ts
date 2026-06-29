@@ -17,10 +17,12 @@ type DevSmsSendResponse = {
   };
 };
 
+const DEVSMS_BASE_URL = 'https://devsms.uz/api';
+const DEVSMS_REQUEST_TIMEOUT_MS = 10_000;
+
 @Injectable()
 export class DevSmsService {
   private readonly logger = new Logger(DevSmsService.name);
-  private readonly baseUrl = 'https://devsms.uz/api';
 
   constructor(private readonly configService: ConfigService) {}
 
@@ -30,24 +32,35 @@ export class DevSmsService {
       throw new ServiceUnavailableException('SMS service is not configured');
     }
 
-    const response = await fetch(`${this.baseUrl}/send_sms.php`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        phone,
-        from: this.configService.get<string>('DEVSMS_FROM')?.trim() || '4546',
-        callback_url:
-          this.configService.get<string>('DEVSMS_CALLBACK_URL')?.trim() ||
-          undefined,
-        message: `K1 Shop platformasida ro'yxatdan o'tish uchun tasdiqlash kodi: ${code}`,
-      }),
-    });
+    let response: Response;
+
+    try {
+      response = await fetch(`${DEVSMS_BASE_URL}/send_sms.php`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phone,
+          message: this.buildRegisterMessage(code),
+          from: this.configService.get<string>('DEVSMS_FROM')?.trim() || '4546',
+          callback_url:
+            this.configService.get<string>('DEVSMS_CALLBACK_URL')?.trim() ||
+            undefined,
+        }),
+        signal: AbortSignal.timeout(DEVSMS_REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      this.logger.error(`DevSMS request failed: ${this.getErrorMessage(error)}`);
+      throw new BadGatewayException('SMS service request failed');
+    }
 
     if (!response.ok) {
-      this.logger.error(`DevSMS request failed with status ${response.status}`);
+      const body = await response.text().catch(() => '');
+      this.logger.error(
+        `DevSMS request failed with status ${response.status}: ${body}`,
+      );
       throw new BadGatewayException('SMS service request failed');
     }
 
@@ -63,5 +76,17 @@ export class DevSmsService {
       status: data.data?.status,
       balance: data.data?.balance,
     };
+  }
+
+  private buildRegisterMessage(code: string): string {
+    return `K1SHOP platformasida ro'yxatdan o'tish uchun tasdiqlash kodi: ${code}`;
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+      return error.message;
+    }
+
+    return 'Unknown error';
   }
 }

@@ -261,7 +261,11 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
-  private normalizePhone(phone: string): string {
+  private normalizePhone(phone: unknown): string {
+    if (typeof phone !== 'string' || !phone.trim()) {
+      throw new BadRequestException('Phone number is required');
+    }
+
     const digits = phone.replace(/\D/g, '');
 
     if (digits.length === 9) {
@@ -279,12 +283,14 @@ export class AuthService {
     throw new BadRequestException('Invalid phone number');
   }
 
-  private async findUserByPhoneInput(phoneInput: string) {
+  private async findUserByPhoneInput(phoneInput: unknown) {
     const normalizedPhone = this.normalizePhone(phoneInput);
+    const rawPhone = typeof phoneInput === 'string' ? phoneInput.trim() : '';
+
     return (
       (await this.usersRepository.findByPhone(normalizedPhone)) ??
       (await this.usersRepository.findByPhone(`+${normalizedPhone}`)) ??
-      (await this.usersRepository.findByPhone(phoneInput.trim()))
+      (rawPhone ? await this.usersRepository.findByPhone(rawPhone) : null)
     );
   }
 
