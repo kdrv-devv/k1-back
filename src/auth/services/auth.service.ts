@@ -244,7 +244,7 @@ export class AuthService {
       throw this.tooManyRequests('SMS limit reached. Try again later');
     }
 
-    const code = String(randomInt(100000, 1000000));
+    const code = String(randomInt(1000, 10000));
     const smsResult = await this.devSmsService.sendVerificationCode(
       phone,
       code,
