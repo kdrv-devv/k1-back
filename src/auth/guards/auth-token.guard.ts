@@ -8,6 +8,7 @@ import {
 import { Request } from 'express';
 import { UsersRepository } from '../../users/repositories/users.repository';
 import { hashToken } from '../../shared/utils/crypto';
+import { AuthSessionsRepository } from '../repositories/auth-sessions.repository';
 
 interface RequestWithUser extends Request {
   user?: { id: string; phone: string; role: string };
@@ -15,7 +16,10 @@ interface RequestWithUser extends Request {
 
 @Injectable()
 export class AuthTokenGuard implements CanActivate {
-  constructor(private readonly usersRepository: UsersRepository) {}
+  constructor(
+    private readonly usersRepository: UsersRepository,
+    private readonly authSessionsRepository: AuthSessionsRepository,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<RequestWithUser>();
@@ -26,9 +30,12 @@ export class AuthTokenGuard implements CanActivate {
     }
 
     const accessToken = authorization.slice('Bearer '.length);
-    const user = await this.usersRepository.findByAccessTokenHash(
+    const session = await this.authSessionsRepository.findByAccessTokenHash(
       hashToken(accessToken),
     );
+    const user = session
+      ? await this.usersRepository.findById(session.userId)
+      : null;
     if (!user) {
       throw new UnauthorizedException('Invalid access token');
     }

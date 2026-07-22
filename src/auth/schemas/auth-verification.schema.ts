@@ -6,11 +6,11 @@ export class AuthVerification {
   @Prop({ required: true, unique: true, trim: true })
   phone!: string;
 
-  @Prop({ required: true, trim: true })
-  fullName!: string;
+  @Prop({ trim: true })
+  fullName?: string;
 
-  @Prop({ required: true })
-  passwordHash!: string;
+  @Prop({ required: true, enum: ['login', 'register'] })
+  purpose!: 'login' | 'register';
 
   @Prop({ required: true })
   codeHash!: string;

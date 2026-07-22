@@ -25,7 +25,6 @@ export interface ProductImageUploadResult {
 @Injectable()
 export class ProductImageService {
   constructor(private readonly configService: ConfigService) {}
-
   async upload(file?: UploadedImageFile): Promise<ProductImageUploadResult> {
     if (!file) {
       throw new BadRequestException('Image file is required');

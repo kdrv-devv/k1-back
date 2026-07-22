@@ -6,6 +6,8 @@ import { LoginDto } from '../dto/login.dto';
 import { RefreshDto } from '../dto/refresh.dto';
 import { RequestRegisterCodeDto } from '../dto/request-register-code.dto';
 import { VerifyRegisterCodeDto } from '../dto/verify-register-code.dto';
+import { RequestLoginCodeDto } from '../dto/request-login-code.dto';
+import { VerifyLoginCodeDto } from '../dto/verify-login-code.dto';
 import {
   buildRefreshCookie,
   clearRefreshCookie,
@@ -47,6 +49,21 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const result = await this.authService.login(dto);
+    response.setHeader('Set-Cookie', buildRefreshCookie(result.refreshToken));
+    return result;
+  }
+
+  @Post('login/request-code')
+  requestLoginCode(@Body() dto: RequestLoginCodeDto) {
+    return this.authService.requestLoginCode(dto);
+  }
+
+  @Post('login/verify')
+  async verifyLoginCode(
+    @Body() dto: VerifyLoginCodeDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.authService.verifyLoginCode(dto);
     response.setHeader('Set-Cookie', buildRefreshCookie(result.refreshToken));
     return result;
   }

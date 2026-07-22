@@ -43,7 +43,7 @@ export class DevSmsService {
         },
         body: JSON.stringify({
           phone,
-          message: this.buildRegisterMessage(code),
+          message: this.buildVerificationMessage(code),
           from: this.configService.get<string>('DEVSMS_FROM')?.trim() || '4546',
           callback_url:
             this.configService.get<string>('DEVSMS_CALLBACK_URL')?.trim() ||
@@ -52,7 +52,9 @@ export class DevSmsService {
         signal: AbortSignal.timeout(DEVSMS_REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
-      this.logger.error(`DevSMS request failed: ${this.getErrorMessage(error)}`);
+      this.logger.error(
+        `DevSMS request failed: ${this.getErrorMessage(error)}`,
+      );
       throw new BadGatewayException('SMS service request failed');
     }
 
@@ -71,15 +73,16 @@ export class DevSmsService {
     }
 
     return {
-      smsId: data.data?.sms_id === undefined ? undefined : String(data.data.sms_id),
+      smsId:
+        data.data?.sms_id === undefined ? undefined : String(data.data.sms_id),
       requestId: data.data?.request_id,
       status: data.data?.status,
       balance: data.data?.balance,
     };
   }
 
-  private buildRegisterMessage(code: string): string {
-    return `K1SHOP platformasida ro'yxatdan o'tish uchun tasdiqlash kodi: ${code}`;
+  private buildVerificationMessage(code: string): string {
+    return `MyService tizimi: K1SHOP xizmatiga kirish uchun tasdiqlash kodi: ${code}`;
   }
 
   private getErrorMessage(error: unknown): string {
