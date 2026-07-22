@@ -29,6 +29,6 @@ import { AuthSession, AuthSessionSchema } from './schemas/auth-session.schema';
     AuthTokenGuard,
     RolesGuard,
   ],
-  exports: [AuthService, AuthTokenGuard, RolesGuard],
+  exports: [AuthService, AuthSessionsRepository, AuthTokenGuard, RolesGuard],
 })
 export class AuthModule {}
