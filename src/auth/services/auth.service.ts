@@ -98,6 +98,7 @@ export class AuthService {
     }
 
     const user = await this.usersRepository.create({
+      id: verification.phone,
       fullName: verification.fullName ?? 'K1 Shop user',
       phone: verification.phone,
       passwordHash: hashPassword(createToken('passwordless')),
