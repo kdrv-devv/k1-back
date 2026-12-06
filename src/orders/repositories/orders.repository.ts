@@ -8,6 +8,7 @@ import {
 } from '../schemas/order.schema';
 import { PaginatedResponse } from '../../shared/interfaces/paginated-response.interface';
 import { parseListQuery } from '../../shared/utils/pagination';
+import { ORDER_STATUSES, type OrderStatus } from '../../shared/constants/order-status';
 
 @Injectable()
 export class OrdersRepository {
@@ -68,6 +69,38 @@ export class OrdersRepository {
         totalPages: Math.max(Math.ceil(total / parsed.limit), 1),
       },
     };
+  }
+
+  async findRecentPartnerOrder(phone: string, streamCode: string, since: Date): Promise<Order | null> {
+    return this.orderModel.findOne({
+      'customer.phone': phone,
+      'partnerReferral.streamCode': streamCode,
+      createdAt: { $gte: since },
+    }).lean<Order>().exec();
+  }
+
+  async partnerEarnings(partnerId: string): Promise<{ totalOrders: number; deliveredOrders: number; earned: number; statusCounts: Record<OrderStatus, number> }> {
+    const rows = await this.orderModel.aggregate<{ _id: OrderStatus; count: number; commission: number }>([
+      { $match: { 'partnerReferral.partnerId': partnerId } },
+      { $group: {
+        _id: '$status',
+        count: { $sum: 1 },
+        commission: { $sum: '$partnerReferral.commissionAmount' },
+      } },
+    ]).exec();
+    const statusCounts = Object.fromEntries(ORDER_STATUSES.map(status => [status, 0])) as Record<OrderStatus, number>;
+    for (const row of rows) statusCounts[row._id] = row.count;
+    return {
+      totalOrders: rows.reduce((total, row) => total + row.count, 0),
+      deliveredOrders: statusCounts.DELIVERED,
+      earned: rows.find(row => row._id === 'DELIVERED')?.commission ?? 0,
+      statusCounts,
+    };
+  }
+
+  async partnerOrders(partnerId: string, limit = 100): Promise<Order[]> {
+    return this.orderModel.find({ 'partnerReferral.partnerId': partnerId })
+      .sort({ createdAt: -1 }).limit(limit).lean<Order[]>().exec();
   }
 
   async findById(id: string): Promise<Order | null> {

@@ -172,11 +172,23 @@ export class ProductsRepository {
   }
 
   async update(id: string, dto: UpdateProductDto): Promise<Product | null> {
+    const { partnerCommission: _ignored, ...safeUpdate } = dto as UpdateProductDto & {
+      partnerCommission?: unknown;
+    };
+    void _ignored;
     const product = await this.productModel
-      .findOneAndUpdate({ id }, dto, { returnDocument: 'after' })
+      .findOneAndUpdate({ id }, safeUpdate, { returnDocument: 'after' })
       .lean<Product>()
       .exec();
     return product ? normalizeProduct(product) : null;
+  }
+
+  async updatePartnerCommission(id: string, amount: number): Promise<Product | null> {
+    return this.productModel.findOneAndUpdate(
+      { id },
+      { $set: { partnerCommission: amount } },
+      { returnDocument: 'after' },
+    ).lean<Product>().exec();
   }
 
   async delete(id: string): Promise<void> {

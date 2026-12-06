@@ -43,6 +43,18 @@ export class OrderCustomer {
 }
 
 @Schema({ _id: false })
+export class OrderPartnerReferral {
+  @Prop({ required: true, index: true })
+  partnerId!: string;
+
+  @Prop({ required: true })
+  streamCode!: string;
+
+  @Prop({ required: true, min: 0 })
+  commissionAmount!: number;
+}
+
+@Schema({ _id: false })
 export class OrderDeliveryInfo {
   @Prop()
   address?: string;
@@ -115,6 +127,9 @@ export class Order {
 
   @Prop({ type: OrderDeliveryInfo, default: {} })
   deliveryInfo!: OrderDeliveryInfo;
+
+  @Prop({ type: OrderPartnerReferral, default: null })
+  partnerReferral?: OrderPartnerReferral | null;
 
   @Prop({ default: false })
   telegramSent!: boolean;

@@ -13,6 +13,8 @@ import {
 import { Request } from 'express';
 import { OrdersService } from '../services/orders.service';
 import { CreateOrderDto } from '../dto/create-order.dto';
+import { CreatePartnerOrderDto } from '../dto/create-partner-order.dto';
+import { RequestPartnerWithdrawalDto } from '../dto/request-partner-withdrawal.dto';
 import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
 import { ListOrdersQueryDto } from '../dto/list-orders.query';
 import { AuthTokenGuard } from '../../auth/guards/auth-token.guard';
@@ -26,6 +28,56 @@ interface RequestWithUser extends Request {
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
+
+  @Post('partner-checkout')
+  partnerCheckout(@Body() dto: CreatePartnerOrderDto) {
+    return this.ordersService.partnerCheckout(dto);
+  }
+
+  @Get('partner/me')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles('partner')
+  partnerOverview(@Req() request: RequestWithUser) {
+    return this.ordersService.partnerOverview(request.user?.id ?? '');
+  }
+
+  @Post('partner/withdrawals')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles('partner')
+  requestPartnerWithdrawal(@Req() request: RequestWithUser, @Body() dto: RequestPartnerWithdrawalDto) {
+    return this.ordersService.requestPartnerWithdrawal(request.user?.id ?? '', dto);
+  }
+
+  @Get('partner/withdrawals')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles('partner')
+  myPartnerWithdrawals(@Req() request: RequestWithUser) {
+    return this.ordersService.myPartnerWithdrawals(request.user?.id ?? '');
+  }
+
+  @Get('admin/partner-withdrawals')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles('superadmin')
+  pendingPartnerWithdrawals() { return this.ordersService.pendingPartnerWithdrawals(); }
+
+  @Patch('admin/partner-withdrawals/:id/approve')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles('superadmin')
+  approvePartnerWithdrawal(@Req() request: RequestWithUser, @Param('id') id: string) {
+    return this.ordersService.decidePartnerWithdrawal(id, 'APPROVED', request.user?.id ?? '');
+  }
+
+  @Patch('admin/partner-withdrawals/:id/reject')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles('superadmin')
+  rejectPartnerWithdrawal(@Req() request: RequestWithUser, @Param('id') id: string) {
+    return this.ordersService.decidePartnerWithdrawal(id, 'REJECTED', request.user?.id ?? '');
+  }
+
+  @Get('admin/partners/:id/overview')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles('superadmin')
+  adminPartnerOverview(@Param('id') id: string) { return this.ordersService.partnerOverview(id); }
 
   @UseGuards(AuthTokenGuard)
   @Post('checkout')

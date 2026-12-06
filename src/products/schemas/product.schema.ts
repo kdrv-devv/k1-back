@@ -41,6 +41,9 @@ export class Product {
   @Prop({ required: true })
   price!: number;
 
+  @Prop({ default: 0, min: 0 })
+  partnerCommission?: number;
+
   @Prop()
   oldPrice?: number;
 

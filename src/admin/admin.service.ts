@@ -324,6 +324,7 @@ export class AdminService {
       PREPARING: 'Tayyorlanmoqda',
       SHIPPING: 'Yetkazilmoqda',
       DELIVERED: 'Yetkazildi',
+      RETURNED: 'Qaytarildi',
       CANCELLED: 'Bekor qilindi',
     };
 

@@ -87,6 +87,11 @@ export class DevSmsService {
 
   private getErrorMessage(error: unknown): string {
     if (error instanceof Error) {
+      const cause = error.cause;
+      if (cause instanceof Error) {
+        const code = 'code' in cause && typeof cause.code === 'string' ? `${cause.code}: ` : '';
+        return `${error.message} (${code}${cause.message})`;
+      }
       return error.message;
     }
 

@@ -16,6 +16,7 @@ import { CartModule } from './cart/cart.module';
 import { OrdersModule } from './orders/orders.module';
 import { AdminModule } from './admin/admin.module';
 import { NewsletterModule } from './newsletter/newsletter.module';
+import { PartnersModule } from './partners/partners.module';
 
 const fallbackMongoUri = 'mongodb://127.0.0.1:27017/k1-shop';
 const logger = new Logger('MongoBootstrap');
@@ -75,6 +76,7 @@ async function resolveMongoUri(mongoUri: string | undefined, mongoFallbackUri: s
     OrdersModule,
     AdminModule,
     NewsletterModule,
+    PartnersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
