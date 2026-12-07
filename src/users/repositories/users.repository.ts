@@ -73,6 +73,8 @@ export class UsersRepository {
 
     if (query.role) {
       where.role = query.role;
+    } else if (query.roles?.length) {
+      where.role = { $in: query.roles };
     }
 
     const [items, total] = await Promise.all([
@@ -180,6 +182,7 @@ type ListUsersQueryLike = {
   limit?: string;
   search?: string;
   role?: string;
+  roles?: UserRole[];
   sortBy?: string;
   sortOrder?: string;
 };

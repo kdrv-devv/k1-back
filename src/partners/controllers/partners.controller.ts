@@ -7,6 +7,7 @@ import { PartnersService } from '../services/partners.service';
 import { CreatePartnerStreamDto } from '../dto/create-partner-stream.dto';
 import { SetPartnerCommissionDto } from '../dto/set-partner-commission.dto';
 import { CreatePartnerAccountDto } from '../dto/create-partner-account.dto';
+import { PARTNER_CABINET_ROLES } from '../../shared/constants/user-roles';
 
 interface PartnerRequest extends Request { user?: { id: string; role: string } }
 
@@ -19,14 +20,14 @@ export class PartnersController {
 
   @Post('streams')
   @UseGuards(AuthTokenGuard, RolesGuard)
-  @Roles('partner')
+  @Roles(...PARTNER_CABINET_ROLES)
   create(@Req() request: PartnerRequest, @Body() dto: CreatePartnerStreamDto) {
     return this.partners.createStream(request.user?.id ?? '', dto);
   }
 
   @Get('me/streams')
   @UseGuards(AuthTokenGuard, RolesGuard)
-  @Roles('partner')
+  @Roles(...PARTNER_CABINET_ROLES)
   mine(@Req() request: PartnerRequest, @Query('page') page?: string) {
     return this.partners.listMyStreams(request.user?.id ?? '', Number(page || 1));
   }

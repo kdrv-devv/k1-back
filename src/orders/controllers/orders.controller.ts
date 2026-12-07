@@ -20,6 +20,7 @@ import { ListOrdersQueryDto } from '../dto/list-orders.query';
 import { AuthTokenGuard } from '../../auth/guards/auth-token.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Roles } from '../../auth/decorators/roles.decorator';
+import { PARTNER_CABINET_ROLES } from '../../shared/constants/user-roles';
 
 interface RequestWithUser extends Request {
   user?: { id: string; role?: string };
@@ -36,21 +37,21 @@ export class OrdersController {
 
   @Get('partner/me')
   @UseGuards(AuthTokenGuard, RolesGuard)
-  @Roles('partner')
+  @Roles(...PARTNER_CABINET_ROLES)
   partnerOverview(@Req() request: RequestWithUser) {
     return this.ordersService.partnerOverview(request.user?.id ?? '');
   }
 
   @Post('partner/withdrawals')
   @UseGuards(AuthTokenGuard, RolesGuard)
-  @Roles('partner')
+  @Roles(...PARTNER_CABINET_ROLES)
   requestPartnerWithdrawal(@Req() request: RequestWithUser, @Body() dto: RequestPartnerWithdrawalDto) {
     return this.ordersService.requestPartnerWithdrawal(request.user?.id ?? '', dto);
   }
 
   @Get('partner/withdrawals')
   @UseGuards(AuthTokenGuard, RolesGuard)
-  @Roles('partner')
+  @Roles(...PARTNER_CABINET_ROLES)
   myPartnerWithdrawals(@Req() request: RequestWithUser) {
     return this.ordersService.myPartnerWithdrawals(request.user?.id ?? '');
   }

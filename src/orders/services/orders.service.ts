@@ -5,6 +5,7 @@ import { randomUUID } from 'crypto';
 import { ProductsRepository } from '../../products/repositories/products.repository';
 import { PartnerStreamsRepository } from '../../partners/repositories/partner-streams.repository';
 import { CreatePartnerOrderDto } from '../dto/create-partner-order.dto';
+import { PARTNER_CABINET_ROLES } from '../../shared/constants/user-roles';
 import { OrdersRepository } from '../repositories/orders.repository';
 import { CreateOrderDto } from '../dto/create-order.dto';
 import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
@@ -97,7 +98,7 @@ export class OrdersService {
       this.usersRepository.findById(stream.partnerId),
       this.productsRepository.findById(stream.productId),
     ]);
-    if (!partner || partner.role !== 'partner' || partner.isBlocked || !product || product.status !== 'ACTIVE' || !product.isAvailable) {
+    if (!partner || !PARTNER_CABINET_ROLES.includes(partner.role) || partner.isBlocked || !product || product.status !== 'ACTIVE' || !product.isAvailable) {
       throw new NotFoundException('Stream not found');
     }
     if (!product.partnerCommission) throw new BadRequestException('Partner commission is not configured');

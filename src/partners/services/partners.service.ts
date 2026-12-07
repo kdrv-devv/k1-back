@@ -8,6 +8,7 @@ import { ProductsRepository } from '../../products/repositories/products.reposit
 import { UsersRepository } from '../../users/repositories/users.repository';
 import { PartnerStreamsRepository } from '../repositories/partner-streams.repository';
 import { CreatePartnerStreamDto } from '../dto/create-partner-stream.dto';
+import { PARTNER_CABINET_ROLES } from '../../shared/constants/user-roles';
 
 @Injectable()
 export class PartnersService {
@@ -30,13 +31,13 @@ export class PartnersService {
 
   async listAccounts(page: number) {
     const safePage = Number.isSafeInteger(page) && page > 0 ? page : 1;
-    const result = await this.users.findAll({ role: 'partner', page: String(safePage), limit: '20' });
+    const result = await this.users.findAll({ roles: PARTNER_CABINET_ROLES, page: String(safePage), limit: '20' });
     return { ...result, data: result.data.map(toPublicUser) };
   }
 
   async createStream(partnerId: string, dto: CreatePartnerStreamDto) {
     const partner = await this.users.findById(partnerId);
-    if (!partner || partner.role !== 'partner' || partner.isBlocked) throw new NotFoundException('Partner not found');
+    if (!partner || !PARTNER_CABINET_ROLES.includes(partner.role) || partner.isBlocked) throw new NotFoundException('Partner not found');
     const product = await this.products.findById(dto.productId);
     if (!product || product.status !== 'ACTIVE' || !product.isAvailable) throw new NotFoundException('Product not found');
     if (!product.partnerCommission) throw new BadRequestException('Partner commission is not configured for this product');
@@ -57,7 +58,7 @@ export class PartnersService {
       this.users.findById(stream.partnerId),
       this.products.findById(stream.productId),
     ]);
-    if (!partner || partner.role !== 'partner' || partner.isBlocked || !product || product.status !== 'ACTIVE' || !product.isAvailable) {
+    if (!partner || !PARTNER_CABINET_ROLES.includes(partner.role) || partner.isBlocked || !product || product.status !== 'ACTIVE' || !product.isAvailable) {
       throw new NotFoundException('Stream not found');
     }
     return { code: stream.code, productId: product.id, slug: product.slug };
