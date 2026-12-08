@@ -18,4 +18,17 @@ export class PartnerStreamsRepository {
   findByPartner(partnerId: string, page: number, limit: number): Promise<PartnerStream[]> {
     return this.model.find({ partnerId }).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean<PartnerStream[]>().exec();
   }
+
+  findByPartnerAndProduct(partnerId: string, productId: string): Promise<PartnerStream | null> {
+    return this.model.findOne({ partnerId, productId, isActive: true }).sort({ createdAt: -1 }).lean<PartnerStream>().exec();
+  }
+
+  findByPartnerAndProducts(partnerId: string, productIds: string[]): Promise<PartnerStream[]> {
+    return this.model.aggregate<PartnerStream>([
+      { $match: { partnerId, productId: { $in: productIds }, isActive: true } },
+      { $sort: { createdAt: -1 } },
+      { $group: { _id: '$productId', stream: { $first: '$$ROOT' } } },
+      { $replaceRoot: { newRoot: '$stream' } },
+    ]).exec();
+  }
 }

@@ -28,8 +28,8 @@ export class PartnersController {
   @Get('me/streams')
   @UseGuards(AuthTokenGuard, RolesGuard)
   @Roles(...PARTNER_CABINET_ROLES)
-  mine(@Req() request: PartnerRequest, @Query('page') page?: string) {
-    return this.partners.listMyStreams(request.user?.id ?? '', Number(page || 1));
+  mine(@Req() request: PartnerRequest, @Query('page') page?: string, @Query('productIds') productIds?: string) {
+    return this.partners.listMyStreams(request.user?.id ?? '', Number(page || 1), productIds);
   }
 
   @Post('admin/accounts')

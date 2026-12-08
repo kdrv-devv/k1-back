@@ -41,12 +41,19 @@ export class PartnersService {
     const product = await this.products.findById(dto.productId);
     if (!product || product.status !== 'ACTIVE' || !product.isAvailable) throw new NotFoundException('Product not found');
     if (!product.partnerCommission) throw new BadRequestException('Partner commission is not configured for this product');
+    const existing = await this.streams.findByPartnerAndProduct(partnerId, product.id);
+    if (existing) return { ...existing, url: `/stream/${existing.code}` };
     const code = randomBytes(9).toString('base64url');
     const stream = await this.streams.create({ code, partnerId, productId: product.id, name: dto.name.trim() });
     return { ...stream, url: `/stream/${code}` };
   }
 
-  listMyStreams(partnerId: string, page: number) {
+  listMyStreams(partnerId: string, page: number, productIds?: string) {
+    if (productIds !== undefined) {
+      const ids = productIds.split(',').filter(Boolean);
+      if (!ids.length || ids.length > 8) throw new BadRequestException('Specify 1 to 8 product IDs');
+      return this.streams.findByPartnerAndProducts(partnerId, ids);
+    }
     const safePage = Number.isSafeInteger(page) && page > 0 ? page : 1;
     return this.streams.findByPartner(partnerId, safePage, 20);
   }
