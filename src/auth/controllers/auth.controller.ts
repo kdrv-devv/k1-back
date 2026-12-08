@@ -8,6 +8,7 @@ import { RequestRegisterCodeDto } from '../dto/request-register-code.dto';
 import { VerifyRegisterCodeDto } from '../dto/verify-register-code.dto';
 import { RequestLoginCodeDto } from '../dto/request-login-code.dto';
 import { VerifyLoginCodeDto } from '../dto/verify-login-code.dto';
+import { CompletePartnerRegistrationDto } from '../dto/complete-partner-registration.dto';
 import {
   buildRefreshCookie,
   clearRefreshCookie,
@@ -64,6 +65,32 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const result = await this.authService.verifyLoginCode(dto);
+    response.setHeader('Set-Cookie', buildRefreshCookie(result.refreshToken));
+    return result;
+  }
+
+  @Post('partner/request-code')
+  requestPartnerCode(@Body() dto: RequestLoginCodeDto) {
+    return this.authService.requestPartnerCode(dto);
+  }
+
+  @Post('partner/verify')
+  async verifyPartnerCode(
+    @Body() dto: VerifyLoginCodeDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.authService.verifyPartnerCode(dto);
+    if ('refreshToken' in result)
+      response.setHeader('Set-Cookie', buildRefreshCookie(result.refreshToken));
+    return result;
+  }
+
+  @Post('partner/complete')
+  async completePartnerRegistration(
+    @Body() dto: CompletePartnerRegistrationDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.authService.completePartnerRegistration(dto);
     response.setHeader('Set-Cookie', buildRefreshCookie(result.refreshToken));
     return result;
   }

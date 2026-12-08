@@ -9,8 +9,11 @@ export class AuthVerification {
   @Prop({ trim: true })
   fullName?: string;
 
-  @Prop({ required: true, enum: ['login', 'register'] })
-  purpose!: 'login' | 'register';
+  @Prop({
+    required: true,
+    enum: ['login', 'register', 'partner', 'partner-complete'],
+  })
+  purpose!: 'login' | 'register' | 'partner' | 'partner-complete';
 
   @Prop({ required: true })
   codeHash!: string;

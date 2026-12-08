@@ -106,6 +106,7 @@ export class UsersRepository {
     id: string,
     dto: UpdateUserDto &
       Partial<{
+        region: string;
         passwordHash: string;
         accessTokenHash: string | null;
         accessTokenExpiresAt: Date | null;
@@ -116,6 +117,21 @@ export class UsersRepository {
   ): Promise<User | null> {
     return this.userModel
       .findOneAndUpdate({ id }, dto, { returnDocument: 'after' })
+      .lean<User>()
+      .exec();
+  }
+
+  promoteToPartner(
+    id: string,
+    fullName: string,
+    region: string,
+  ): Promise<User | null> {
+    return this.userModel
+      .findOneAndUpdate(
+        { id, role: 'user', isBlocked: false },
+        { $set: { fullName, region, role: 'partner', phoneVerified: true } },
+        { returnDocument: 'after' },
+      )
       .lean<User>()
       .exec();
   }
@@ -189,6 +205,7 @@ type ListUsersQueryLike = {
 
 type CreateUserPayload = Omit<CreateUserDto, 'password'> & {
   passwordHash: string;
+  region?: string;
   isBlocked?: boolean;
   phoneVerified?: boolean;
 };

@@ -4,6 +4,7 @@ export interface PublicUser {
   firstName: string;
   lastName: string;
   phone: string;
+  region?: string;
   role: string;
   phoneVerified: boolean;
   lastLoginAt?: Date | null;

@@ -20,6 +20,8 @@ import { RequestRegisterCodeDto } from '../dto/request-register-code.dto';
 import { VerifyRegisterCodeDto } from '../dto/verify-register-code.dto';
 import { RequestLoginCodeDto } from '../dto/request-login-code.dto';
 import { VerifyLoginCodeDto } from '../dto/verify-login-code.dto';
+import { CompletePartnerRegistrationDto } from '../dto/complete-partner-registration.dto';
+import { PARTNER_CABINET_ROLES } from '../../shared/constants/user-roles';
 import {
   createToken,
   hashPassword,
@@ -43,7 +45,7 @@ const OTP_WINDOW_MS = 1000 * 60 * 60;
 const OTP_MAX_SENDS_PER_WINDOW = 5;
 const OTP_MAX_VERIFY_ATTEMPTS = 5;
 
-type VerificationPurpose = 'login' | 'register';
+type VerificationPurpose = 'login' | 'register' | 'partner';
 
 @Injectable()
 export class AuthService {
@@ -124,6 +126,116 @@ export class AuthService {
 
     await this.authVerificationModel
       .deleteOne({ phone: verification.phone })
+      .exec();
+    return this.createSessionResponse(user);
+  }
+
+  async requestPartnerCode(dto: RequestLoginCodeDto) {
+    const phone = this.normalizePhone(dto.phone);
+    if (!/^998\d{9}$/.test(phone))
+      throw new BadRequestException('Invalid phone number');
+    const user = await this.findUserByPhoneInput(phone);
+    if (user?.isBlocked) throw new ForbiddenException('User is blocked');
+    if (
+      user &&
+      user.role !== 'user' &&
+      !PARTNER_CABINET_ROLES.includes(user.role)
+    ) {
+      throw new ForbiddenException(
+        'This account cannot use the partner cabinet',
+      );
+    }
+    return this.requestVerificationCode({ phone, purpose: 'partner' });
+  }
+
+  async verifyPartnerCode(
+    dto: VerifyLoginCodeDto,
+  ): Promise<
+    AuthResponse | { registrationRequired: true; registrationToken: string }
+  > {
+    const phone = this.normalizePhone(dto.phone);
+    if (!/^998\d{9}$/.test(phone))
+      throw new BadRequestException('Invalid phone number');
+    const verification = await this.verifyCode(phone, dto.code, 'partner');
+    const user = await this.findUserByPhoneInput(verification.phone);
+    if (user?.isBlocked) throw new ForbiddenException('User is blocked');
+    if (
+      user &&
+      user.role !== 'user' &&
+      !PARTNER_CABINET_ROLES.includes(user.role)
+    ) {
+      throw new ForbiddenException(
+        'This account cannot use the partner cabinet',
+      );
+    }
+    if (user && PARTNER_CABINET_ROLES.includes(user.role)) {
+      await this.authVerificationModel
+        .deleteOne({ phone: verification.phone })
+        .exec();
+      const verifiedUser = user.phoneVerified
+        ? user
+        : await this.usersRepository.updateById(user.id, {
+            phoneVerified: true,
+          });
+      return this.createSessionResponse(verifiedUser ?? user);
+    }
+
+    const registrationToken = createToken('partner_reg');
+    await this.authVerificationModel
+      .updateOne(
+        { phone: verification.phone, purpose: 'partner' },
+        {
+          $set: {
+            purpose: 'partner-complete',
+            codeHash: hashToken(registrationToken),
+            expiresAt: new Date(Date.now() + 1000 * 60 * 15),
+          },
+        },
+      )
+      .exec();
+    return { registrationRequired: true, registrationToken };
+  }
+
+  async completePartnerRegistration(
+    dto: CompletePartnerRegistrationDto,
+  ): Promise<AuthResponse> {
+    const tokenHash = hashToken(dto.registrationToken);
+    const verification = await this.authVerificationModel
+      .findOne({
+        purpose: 'partner-complete',
+        codeHash: tokenHash,
+        expiresAt: { $gt: new Date() },
+      })
+      .lean<AuthVerification>()
+      .exec();
+    if (!verification)
+      throw new UnauthorizedException('Registration session expired');
+
+    const existing = await this.findUserByPhoneInput(verification.phone);
+    if (existing?.isBlocked) throw new ForbiddenException('User is blocked');
+    if (existing && existing.role !== 'user')
+      throw new ConflictException('Account already exists');
+    const fullName = `${dto.firstName.trim()} ${dto.lastName.trim()}`;
+    const user = existing
+      ? await this.usersRepository.promoteToPartner(
+          existing.id,
+          fullName,
+          dto.region,
+        )
+      : await this.usersRepository.create({
+          id: verification.phone,
+          fullName,
+          region: dto.region,
+          phone: verification.phone,
+          passwordHash: hashPassword(createToken('passwordless')),
+          role: 'partner',
+          phoneVerified: true,
+          isBlocked: false,
+        });
+    if (!user)
+      throw new ConflictException('Account changed during registration');
+    await this.authVerificationModel
+      .deleteOne({ phone: verification.phone, codeHash: tokenHash })
       .exec();
     return this.createSessionResponse(user);
   }

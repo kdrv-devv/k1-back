@@ -54,6 +54,9 @@ export class User {
   @Prop({ required: true, trim: true })
   fullName!: string;
 
+  @Prop({ trim: true })
+  region?: string;
+
   @Prop({ required: true, unique: true, trim: true })
   phone!: string;
 

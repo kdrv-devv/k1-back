@@ -12,6 +12,7 @@ export function toPublicUser(user: User): PublicUser {
     firstName,
     lastName,
     phone: user.phone,
+    region: user.region,
     role: user.role,
     phoneVerified: user.phoneVerified,
     lastLoginAt: user.lastLoginAt ?? null,
